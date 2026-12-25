@@ -1,0 +1,36 @@
+name: Vector Robot Derle
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dosyalari al
+        uses: actions/checkout@v4
+
+      - name: Arduino CLI kur
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR="$HOME/bin" sh
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: ESP32-S3 ve kutuphaneleri kur
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+          arduino-cli lib install "Adafruit GFX Library" "Adafruit ILI9341"
+
+      - name: Derle (.bin uret)
+        run: |
+          arduino-cli compile --fqbn esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi --output-dir build Vector_Robot
+
+      - name: Derlenen dosyalari yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: vector-robot-bin
+          path: build/*.bin
